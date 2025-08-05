@@ -1,0 +1,885 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyWay English - Plataforma de Aprendizado</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        /* Custom styles that can't be done with Tailwind */
+        .gradient-bg {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+        }
+        .lesson-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- This will be dynamically replaced based on the current page -->
+    <div id="app"></div>
+
+    <script>
+        // Main application logic
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize the app based on current page
+            const path = window.location.pathname.split('/').pop() || 'index.html';
+            renderPage(path);
+            
+            // Handle navigation
+            window.addEventListener('popstate', function() {
+                const path = window.location.pathname.split('/').pop() || 'index.html';
+                renderPage(path);
+            });
+        });
+
+        // Data storage
+        const storage = {
+            getUsers: function() {
+                return JSON.parse(localStorage.getItem('users')) || [];
+            },
+            saveUsers: function(users) {
+                localStorage.setItem('users', JSON.stringify(users));
+            },
+            getCurrentUser: function() {
+                return JSON.parse(localStorage.getItem('currentUser'));
+            },
+            setCurrentUser: function(user) {
+                localStorage.setItem('currentUser', JSON.stringify(user));
+            },
+            clearCurrentUser: function() {
+                localStorage.removeItem('currentUser');
+            }
+        };
+
+        // Page rendering
+        function renderPage(page) {
+            const app = document.getElementById('app');
+            
+            // Check authentication for protected pages
+            const protectedPages = ['dashboard.html', 'aulas.html', 'atividade.html', 'admin.html'];
+            if (protectedPages.includes(page) && !storage.getCurrentUser()) {
+                renderLogin();
+                return;
+            }
+            
+            // Admin page requires admin credentials
+            if (page === 'admin.html') {
+                const currentUser = storage.getCurrentUser();
+                if (!currentUser || currentUser.email !== 'admin@easyway') {
+                    renderLogin();
+                    return;
+                }
+            }
+
+            switch(page) {
+                case 'index.html':
+                case '':
+                    renderLogin();
+                    break;
+                case 'cadastro.html':
+                    renderRegister();
+                    break;
+                case 'dashboard.html':
+                    renderDashboard();
+                    break;
+                case 'aulas.html':
+                    renderLessons();
+                    break;
+                case 'atividade.html':
+                    renderActivity();
+                    break;
+                case 'admin.html':
+                    renderAdmin();
+                    break;
+                default:
+                    renderLogin();
+            }
+        }
+
+        // Navigation functions
+        function navigateTo(page) {
+            window.history.pushState({}, '', page);
+            renderPage(page);
+        }
+
+        function logout() {
+            storage.clearCurrentUser();
+            navigateTo('index.html');
+        }
+
+        // Page components
+        function renderLogin() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="min-h-screen flex items-center justify-center gradient-bg">
+                    <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+                        <div class="text-center mb-8">
+                            <h1 class="text-3xl font-bold text-gray-800">EasyWay English</h1>
+                            <p class="text-gray-600 mt-2">Faça login para acessar sua conta</p>
+                        </div>
+                        
+                        <form id="loginForm" class="space-y-6">
+                            <div>
+                                <label for="email" class="block text-sm font-medium text-gray-700">CPF ou E-mail</label>
+                                <input type="text" id="email" name="email" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            
+                            <div>
+                                <label for="password" class="block text-sm font-medium text-gray-700">Senha</label>
+                                <input type="password" id="password" name="password" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <input id="remember-me" name="remember-me" type="checkbox" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300 rounded">
+                                    <label for="remember-me" class="ml-2 block text-sm text-gray-700">Lembrar de mim</label>
+                                </div>
+                                
+                                <div class="text-sm">
+                                    <a href="#" class="font-medium text-indigo-600 hover:text-indigo-500">Esqueceu sua senha?</a>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                                    Entrar
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-6">
+                            <div class="relative">
+                                <div class="absolute inset-0 flex items-center">
+                                    <div class="w-full border-t border-gray-300"></div>
+                                </div>
+                                <div class="relative flex justify-center text-sm">
+                                    <span class="px-2 bg-white text-gray-500">Ou</span>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <p class="text-center text-sm text-gray-600">
+                                    Não tem uma conta? 
+                                    <a href="#" onclick="navigateTo('cadastro.html')" class="font-medium text-indigo-600 hover:text-indigo-500">Cadastre-se</a>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('loginForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                
+                const users = storage.getUsers();
+                const user = users.find(u => (u.email === email || u.cpf === email) && u.password === password);
+                
+                if (user) {
+                    storage.setCurrentUser(user);
+                    navigateTo('dashboard.html');
+                } else {
+                    alert('Credenciais inválidas. Por favor, tente novamente.');
+                }
+            });
+        }
+
+        function renderRegister() {
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="min-h-screen flex items-center justify-center gradient-bg">
+                    <div class="bg-white p-8 rounded-lg shadow-lg w-full max-w-md">
+                        <div class="text-center mb-8">
+                            <h1 class="text-3xl font-bold text-gray-800">EasyWay English</h1>
+                            <p class="text-gray-600 mt-2">Crie sua conta gratuitamente</p>
+                        </div>
+                        
+                        <form id="registerForm" class="space-y-6">
+                            <div>
+                                <label for="fullName" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                                <input type="text" id="fullName" name="fullName" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            
+                            <div>
+                                <label for="email" class="block text-sm font-medium text-gray-700">CPF ou E-mail</label>
+                                <input type="text" id="email" name="email" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            
+                            <div>
+                                <label for="class" class="block text-sm font-medium text-gray-700">Turma</label>
+                                <select id="class" name="class" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                                    <option value="">Selecione sua turma</option>
+                                    <option value="Turma A">Turma A</option>
+                                    <option value="Turma B">Turma B</option>
+                                    <option value="Turma C">Turma C</option>
+                                </select>
+                            </div>
+                            
+                            <div>
+                                <label for="password" class="block text-sm font-medium text-gray-700">Senha</label>
+                                <input type="password" id="password" name="password" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            
+                            <div>
+                                <label for="confirmPassword" class="block text-sm font-medium text-gray-700">Confirmar Senha</label>
+                                <input type="password" id="confirmPassword" name="confirmPassword" required
+                                    class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                            </div>
+                            
+                            <div>
+                                <button type="submit" class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+                                    Cadastrar
+                                </button>
+                            </div>
+                        </form>
+                        
+                        <div class="mt-6">
+                            <p class="text-center text-sm text-gray-600">
+                                Já tem uma conta? 
+                                <a href="#" onclick="navigateTo('index.html')" class="font-medium text-indigo-600 hover:text-indigo-500">Faça login</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('registerForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                
+                const fullName = document.getElementById('fullName').value;
+                const email = document.getElementById('email').value;
+                const classValue = document.getElementById('class').value;
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirmPassword').value;
+                
+                if (password !== confirmPassword) {
+                    alert('As senhas não coincidem. Por favor, tente novamente.');
+                    return;
+                }
+                
+                const users = storage.getUsers();
+                
+                // Check if user already exists
+                if (users.some(u => u.email === email || u.cpf === email)) {
+                    alert('Já existe um usuário com este CPF/E-mail. Por favor, use outro.');
+                    return;
+                }
+                
+                const newUser = {
+                    id: Date.now().toString(),
+                    fullName,
+                    email: email.includes('@') ? email : '',
+                    cpf: email.includes('@') ? '' : email,
+                    class: classValue,
+                    password,
+                    points: 0,
+                    completedActivities: []
+                };
+                
+                users.push(newUser);
+                storage.saveUsers(users);
+                
+                alert('Cadastro realizado com sucesso! Agora você pode fazer login.');
+                navigateTo('index.html');
+            });
+        }
+
+        function renderDashboard() {
+            const currentUser = storage.getCurrentUser();
+            if (!currentUser) {
+                navigateTo('index.html');
+                return;
+            }
+            
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="min-h-screen bg-gray-100">
+                    <!-- Header -->
+                    <header class="gradient-bg text-white shadow-md">
+                        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                            <h1 class="text-2xl font-bold">EasyWay English</h1>
+                            <div class="flex items-center space-x-4">
+                                <span class="hidden sm:inline">Olá, ${currentUser.fullName}</span>
+                                <button onclick="logout()" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    <span class="hidden sm:inline">Sair</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <!-- Main Content -->
+                    <main class="container mx-auto px-4 py-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Welcome Card -->
+                            <div class="bg-white rounded-lg shadow-md p-6 md:col-span-3">
+                                <h2 class="text-xl font-semibold text-gray-800 mb-2">Bem-vindo(a), ${currentUser.fullName}!</h2>
+                                <p class="text-gray-600 mb-4">Continue seu aprendizado de inglês com nossas aulas interativas.</p>
+                                
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">
+                                    <div class="bg-indigo-50 rounded-lg p-4 text-center">
+                                        <div class="text-indigo-600 font-bold text-2xl">${currentUser.points}</div>
+                                        <div class="text-gray-600 text-sm">Pontos</div>
+                                    </div>
+                                    
+                                    <div class="bg-indigo-50 rounded-lg p-4 text-center">
+                                        <div class="text-indigo-600 font-bold text-2xl">${currentUser.completedActivities.length}</div>
+                                        <div class="text-gray-600 text-sm">Aulas concluídas</div>
+                                    </div>
+                                    
+                                    <div class="bg-indigo-50 rounded-lg p-4 text-center">
+                                        <div class="text-indigo-600 font-bold text-2xl">${currentUser.class}</div>
+                                        <div class="text-gray-600 text-sm">Sua turma</div>
+                                    </div>
+                                    
+                                    <div class="bg-indigo-50 rounded-lg p-4 text-center">
+                                        <div class="text-indigo-600 font-bold text-2xl">${3 - currentUser.completedActivities.length}</div>
+                                        <div class="text-gray-600 text-sm">Aulas disponíveis</div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Recent Activities -->
+                            <div class="bg-white rounded-lg shadow-md p-6 md:col-span-2">
+                                <h2 class="text-xl font-semibold text-gray-800 mb-4">Atividades Recentes</h2>
+                                
+                                ${currentUser.completedActivities.length > 0 ? `
+                                    <ul class="divide-y divide-gray-200">
+                                        ${currentUser.completedActivities.map(activity => `
+                                            <li class="py-3 flex items-center">
+                                                <div class="bg-green-100 p-2 rounded-full mr-3">
+                                                    <i class="fas fa-check text-green-600"></i>
+                                                </div>
+                                                <div>
+                                                    <p class="font-medium text-gray-800">${getLessonTitle(activity.lessonId)}</p>
+                                                    <p class="text-sm text-gray-500">Concluído em ${new Date(activity.date).toLocaleDateString()}</p>
+                                                </div>
+                                            </li>
+                                        `).join('')}
+                                    </ul>
+                                ` : `
+                                    <div class="text-center py-8">
+                                        <i class="fas fa-book-open text-gray-300 text-4xl mb-2"></i>
+                                        <p class="text-gray-500">Nenhuma atividade concluída ainda</p>
+                                        <button onclick="navigateTo('aulas.html')" class="mt-4 px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-all">
+                                            Começar agora
+                                        </button>
+                                    </div>
+                                `}
+                            </div>
+                            
+                            <!-- Quick Actions -->
+                            <div class="bg-white rounded-lg shadow-md p-6">
+                                <h2 class="text-xl font-semibold text-gray-800 mb-4">Ações Rápidas</h2>
+                                
+                                <button onclick="navigateTo('aulas.html')" class="w-full mb-3 flex items-center justify-between px-4 py-3 bg-indigo-50 text-indigo-600 rounded-md hover:bg-indigo-100 transition-all">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-play-circle mr-3"></i>
+                                        <span>Ver Aulas</span>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                                
+                                <button class="w-full mb-3 flex items-center justify-between px-4 py-3 bg-indigo-50 text-indigo-600 rounded-md hover:bg-indigo-100 transition-all">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-trophy mr-3"></i>
+                                        <span>Seu Progresso</span>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                                
+                                <button class="w-full mb-3 flex items-center justify-between px-4 py-3 bg-indigo-50 text-indigo-600 rounded-md hover:bg-indigo-100 transition-all">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-cog mr-3"></i>
+                                        <span>Configurações</span>
+                                    </div>
+                                    <i class="fas fa-chevron-right"></i>
+                                </button>
+                                
+                                ${currentUser.email === 'admin@easyway' ? `
+                                    <button onclick="navigateTo('admin.html')" class="w-full flex items-center justify-between px-4 py-3 bg-indigo-50 text-indigo-600 rounded-md hover:bg-indigo-100 transition-all">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-user-shield mr-3"></i>
+                                            <span>Painel Admin</span>
+                                        </div>
+                                        <i class="fas fa-chevron-right"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        function renderLessons() {
+            const currentUser = storage.getCurrentUser();
+            if (!currentUser) {
+                navigateTo('index.html');
+                return;
+            }
+            
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="min-h-screen bg-gray-100">
+                    <!-- Header -->
+                    <header class="gradient-bg text-white shadow-md">
+                        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                            <div class="flex items-center space-x-3">
+                                <button onclick="navigateTo('dashboard.html')" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-arrow-left"></i>
+                                    <span class="hidden sm:inline">Voltar</span>
+                                </button>
+                                <h1 class="text-2xl font-bold">Aulas Disponíveis</h1>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span class="hidden sm:inline">${currentUser.fullName}</span>
+                                <button onclick="logout()" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    <span class="hidden sm:inline">Sair</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <!-- Main Content -->
+                    <main class="container mx-auto px-4 py-8">
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                            <!-- Lesson 1 -->
+                            <div class="bg-white rounded-lg shadow-md overflow-hidden lesson-card transition-all ${currentUser.completedActivities.some(a => a.lessonId === 1) ? 'border-l-4 border-green-500' : ''}">
+                                <div class="p-6">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-semibold">Aula 1</span>
+                                            <h3 class="mt-2 text-xl font-semibold text-gray-800">Introducing Myself</h3>
+                                            <p class="mt-1 text-gray-600">Aprenda a se apresentar em inglês</p>
+                                        </div>
+                                        ${currentUser.completedActivities.some(a => a.lessonId === 1) ? `
+                                            <span class="inline-flex items-center px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">
+                                                <i class="fas fa-check mr-1"></i> Concluído
+                                            </span>
+                                        ` : ''}
+                                    </div>
+                                    
+                                    <div class="mt-6 flex justify-between items-center">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                            <span class="text-gray-700">10 pontos</span>
+                                        </div>
+                                        
+                                        ${currentUser.completedActivities.some(a => a.lessonId === 1) ? `
+                                            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md cursor-not-allowed" disabled>
+                                                Já concluído
+                                            </button>
+                                        ` : `
+                                            <button onclick="navigateTo('atividade.html?aula=1')" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-all">
+                                                Começar
+                                            </button>
+                                        `}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Lesson 2 -->
+                            <div class="bg-white rounded-lg shadow-md overflow-hidden lesson-card transition-all ${currentUser.completedActivities.some(a => a.lessonId === 2) ? 'border-l-4 border-green-500' : ''}">
+                                <div class="p-6">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-semibold">Aula 2</span>
+                                            <h3 class="mt-2 text-xl font-semibold text-gray-800">Polite Words</h3>
+                                            <p class="mt-1 text-gray-600">Expressões educadas em inglês</p>
+                                        </div>
+                                        ${currentUser.completedActivities.some(a => a.lessonId === 2) ? `
+                                            <span class="inline-flex items-center px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">
+                                                <i class="fas fa-check mr-1"></i> Concluído
+                                            </span>
+                                        ` : ''}
+                                    </div>
+                                    
+                                    <div class="mt-6 flex justify-between items-center">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                            <span class="text-gray-700">10 pontos</span>
+                                        </div>
+                                        
+                                        ${currentUser.completedActivities.some(a => a.lessonId === 2) ? `
+                                            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md cursor-not-allowed" disabled>
+                                                Já concluído
+                                            </button>
+                                        ` : `
+                                            <button onclick="navigateTo('atividade.html?aula=2')" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-all">
+                                                Começar
+                                            </button>
+                                        `}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Lesson 3 -->
+                            <div class="bg-white rounded-lg shadow-md overflow-hidden lesson-card transition-all ${currentUser.completedActivities.some(a => a.lessonId === 3) ? 'border-l-4 border-green-500' : ''}">
+                                <div class="p-6">
+                                    <div class="flex justify-between items-start">
+                                        <div>
+                                            <span class="inline-block px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs font-semibold">Aula 3</span>
+                                            <h3 class="mt-2 text-xl font-semibold text-gray-800">I Like / Don't Like</h3>
+                                            <p class="mt-1 text-gray-600">Expressando preferências</p>
+                                        </div>
+                                        ${currentUser.completedActivities.some(a => a.lessonId === 3) ? `
+                                            <span class="inline-flex items-center px-2 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">
+                                                <i class="fas fa-check mr-1"></i> Concluído
+                                            </span>
+                                        ` : ''}
+                                    </div>
+                                    
+                                    <div class="mt-6 flex justify-between items-center">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-star text-yellow-400 mr-1"></i>
+                                            <span class="text-gray-700">10 pontos</span>
+                                        </div>
+                                        
+                                        ${currentUser.completedActivities.some(a => a.lessonId === 3) ? `
+                                            <button class="px-4 py-2 bg-gray-100 text-gray-700 rounded-md cursor-not-allowed" disabled>
+                                                Já concluído
+                                            </button>
+                                        ` : `
+                                            <button onclick="navigateTo('atividade.html?aula=3')" class="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-all">
+                                                Começar
+                                            </button>
+                                        `}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        function renderActivity() {
+            const currentUser = storage.getCurrentUser();
+            if (!currentUser) {
+                navigateTo('index.html');
+                return;
+            }
+            
+            const urlParams = new URLSearchParams(window.location.search);
+            const lessonId = parseInt(urlParams.get('aula'));
+            
+            if (!lessonId || lessonId < 1 || lessonId > 3) {
+                navigateTo('aulas.html');
+                return;
+            }
+            
+            // Check if already completed
+            if (currentUser.completedActivities.some(a => a.lessonId === lessonId)) {
+                navigateTo('dashboard.html');
+                return;
+            }
+            
+            const lesson = getLessonData(lessonId);
+            
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="min-h-screen bg-gray-100">
+                    <!-- Header -->
+                    <header class="gradient-bg text-white shadow-md">
+                        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                            <div class="flex items-center space-x-3">
+                                <button onclick="navigateTo('aulas.html')" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-arrow-left"></i>
+                                    <span class="hidden sm:inline">Voltar</span>
+                                </button>
+                                <h1 class="text-2xl font-bold">${lesson.title}</h1>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span class="hidden sm:inline">${currentUser.fullName}</span>
+                                <button onclick="logout()" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    <span class="hidden sm:inline">Sair</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <!-- Main Content -->
+                    <main class="container mx-auto px-4 py-8">
+                        <div class="bg-white rounded-lg shadow-md p-6 max-w-3xl mx-auto">
+                            <div class="mb-6">
+                                <h2 class="text-xl font-semibold text-gray-800 mb-2">${lesson.question}</h2>
+                                <p class="text-gray-600">Selecione a resposta correta:</p>
+                            </div>
+                            
+                            <form id="activityForm" class="space-y-4">
+                                ${lesson.options.map((option, index) => `
+                                    <div class="flex items-center">
+                                        <input id="option-${index}" name="answer" type="radio" value="${index}" class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 border-gray-300">
+                                        <label for="option-${index}" class="ml-3 block text-gray-700">${option}</label>
+                                    </div>
+                                `).join('')}
+                                
+                                <div class="mt-8">
+                                    <button type="submit" class="w-full px-4 py-3 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 transition-all font-medium">
+                                        Enviar Resposta
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </main>
+                </div>
+            `;
+            
+            document.getElementById('activityForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+                const selectedOption = document.querySelector('input[name="answer"]:checked');
+                
+                if (!selectedOption) {
+                    alert('Por favor, selecione uma resposta.');
+                    return;
+                }
+                
+                const answerIndex = parseInt(selectedOption.value);
+                
+                if (answerIndex === lesson.correctAnswer) {
+                    // Update user data
+                    const users = storage.getUsers();
+                    const userIndex = users.findIndex(u => u.id === currentUser.id);
+                    
+                    if (userIndex !== -1) {
+                        users[userIndex].points += 10;
+                        users[userIndex].completedActivities.push({
+                            lessonId: lesson.id,
+                            date: new Date().toISOString()
+                        });
+                        
+                        storage.saveUsers(users);
+                        storage.setCurrentUser(users[userIndex]);
+                        
+                        alert('Resposta correta! Você ganhou 10 pontos.');
+                        navigateTo('dashboard.html');
+                    }
+                } else {
+                    alert('Resposta incorreta. Tente novamente!');
+                }
+            });
+        }
+
+        function renderAdmin() {
+            const currentUser = storage.getCurrentUser();
+            if (!currentUser || currentUser.email !== 'admin@easyway') {
+                navigateTo('index.html');
+                return;
+            }
+            
+            const users = storage.getUsers().filter(u => u.email !== 'admin@easyway');
+            
+            const app = document.getElementById('app');
+            app.innerHTML = `
+                <div class="min-h-screen bg-gray-100">
+                    <!-- Header -->
+                    <header class="gradient-bg text-white shadow-md">
+                        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+                            <div class="flex items-center space-x-3">
+                                <button onclick="navigateTo('dashboard.html')" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-arrow-left"></i>
+                                    <span class="hidden sm:inline">Voltar</span>
+                                </button>
+                                <h1 class="text-2xl font-bold">Painel Administrativo</h1>
+                            </div>
+                            <div class="flex items-center space-x-4">
+                                <span class="hidden sm:inline">Admin</span>
+                                <button onclick="logout()" class="flex items-center space-x-1 bg-white text-indigo-600 px-3 py-1 rounded-md hover:bg-gray-100 transition-all">
+                                    <i class="fas fa-sign-out-alt"></i>
+                                    <span class="hidden sm:inline">Sair</span>
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+                    
+                    <!-- Main Content -->
+                    <main class="container mx-auto px-4 py-8">
+                        <div class="bg-white rounded-lg shadow-md p-6">
+                            <div class="flex justify-between items-center mb-6">
+                                <h2 class="text-xl font-semibold text-gray-800">Gerenciamento de Usuários</h2>
+                                <div class="text-gray-500">
+                                    Total: ${users.length} usuários
+                                </div>
+                            </div>
+                            
+                            <div class="overflow-x-auto">
+                                <table class="min-w-full divide-y divide-gray-200">
+                                    <thead class="bg-gray-50">
+                                        <tr>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nome</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">CPF/E-mail</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Turma</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pontos</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Aulas Concluídas</th>
+                                            <th scope="col" class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="bg-white divide-y divide-gray-200">
+                                        ${users.map(user => `
+                                            <tr>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm font-medium text-gray-900">${user.fullName}</div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm text-gray-500">${user.email || user.cpf}</div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm text-gray-500">${user.class}</div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm text-gray-500">${user.points}</div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="text-sm text-gray-500">${user.completedActivities.length}</div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                                    <div class="flex space-x-2">
+                                                        <button onclick="adminAddPoints('${user.id}')" class="text-indigo-600 hover:text-indigo-900">
+                                                            <i class="fas fa-plus-circle"></i> Pontos
+                                                        </button>
+                                                        <button onclick="adminRemovePoints('${user.id}')" class="text-red-600 hover:text-red-900">
+                                                            <i class="fas fa-minus-circle"></i> Pontos
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        `).join('')}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </main>
+                </div>
+            `;
+        }
+
+        // Helper functions
+        function getLessonTitle(lessonId) {
+            const lessons = {
+                1: 'Introducing Myself',
+                2: 'Polite Words',
+                3: 'I Like / Don\'t Like'
+            };
+            return lessons[lessonId] || 'Aula Desconhecida';
+        }
+
+        function getLessonData(lessonId) {
+            const lessons = {
+                1: {
+                    id: 1,
+                    title: 'Introducing Myself',
+                    question: 'Qual é a forma correta de dizer "Meu nome é João" em inglês?',
+                    options: [
+                        'My name are João',
+                        'My name is João',
+                        'Me name is João',
+                        'I name João'
+                    ],
+                    correctAnswer: 1
+                },
+                2: {
+                    id: 2,
+                    title: 'Polite Words',
+                    question: 'Qual dessas expressões significa "Por favor" em inglês?',
+                    options: [
+                        'Thank you',
+                        'Please',
+                        'Sorry',
+                        'Excuse me'
+                    ],
+                    correctAnswer: 1
+                },
+                3: {
+                    id: 3,
+                    title: 'I Like / Don\'t Like',
+                    question: 'Como dizer "Eu não gosto de pizza" em inglês?',
+                    options: [
+                        'I not like pizza',
+                        'I don\'t like pizza',
+                        'I no like pizza',
+                        'I dislike pizza'
+                    ],
+                    correctAnswer: 1
+                }
+            };
+            return lessons[lessonId] || lessons[1];
+        }
+
+        // Admin functions
+        function adminAddPoints(userId) {
+            const points = prompt('Quantos pontos deseja adicionar?');
+            if (points && !isNaN(points) && parseInt(points) > 0) {
+                const users = storage.getUsers();
+                const userIndex = users.findIndex(u => u.id === userId);
+                
+                if (userIndex !== -1) {
+                    users[userIndex].points += parseInt(points);
+                    storage.saveUsers(users);
+                    
+                    // Refresh admin panel
+                    renderAdmin();
+                    alert('Pontos adicionados com sucesso!');
+                }
+            } else {
+                alert('Por favor, insira um número válido de pontos.');
+            }
+        }
+
+        function adminRemovePoints(userId) {
+            const points = prompt('Quantos pontos deseja remover?');
+            if (points && !isNaN(points) && parseInt(points) > 0) {
+                const users = storage.getUsers();
+                const userIndex = users.findIndex(u => u.id === userId);
+                
+                if (userIndex !== -1) {
+                    users[userIndex].points = Math.max(0, users[userIndex].points - parseInt(points));
+                    storage.saveUsers(users);
+                    
+                    // Refresh admin panel
+                    renderAdmin();
+                    alert('Pontos removidos com sucesso!');
+                }
+            } else {
+                alert('Por favor, insira um número válido de pontos.');
+            }
+        }
+
+        // Initialize with a default admin user if none exists
+        function initializeAdminUser() {
+            const users = storage.getUsers();
+            if (!users.some(u => u.email === 'admin@easyway')) {
+                users.push({
+                    id: 'admin',
+                    fullName: 'Administrador',
+                    email: 'admin@easyway',
+                    cpf: '',
+                    class: 'Admin',
+                    password: 'admin123',
+                    points: 0,
+                    completedActivities: []
+                });
+                storage.saveUsers(users);
+            }
+        }
+
+        // Call initialization
+        initializeAdminUser();
+    </script>
+</body>
+</html>
